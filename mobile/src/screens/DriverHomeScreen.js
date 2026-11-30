@@ -106,7 +106,7 @@ export default function DriverHomeScreen({ session, onOpenTrip, onLogout }) {
           />
         ))}
       </ScrollView>
-      <ProfileMenu visible={menu} user={user} onClose={() => setMenu(false)} onLogout={onLogout} />
+      <ProfileMenu visible={menu} user={user} token={token} onClose={() => setMenu(false)} onLogout={onLogout} />
     </View>
   );
 }

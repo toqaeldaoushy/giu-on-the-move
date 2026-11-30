@@ -1,0 +1,25 @@
+# npm test on a throw-away local Postgres loaded with supabase/01-10 (never Supabase), 2026-11-30
+# Subtest: login and roles
+ok 1 - login and roles
+# Subtest: timetable and privacy
+ok 2 - timetable and privacy
+# Subtest: a live trip, from the driver's phone to the rider's screen
+ok 3 - a live trip, from the driver's phone to the rider's screen
+# Subtest: admin: assignments, buses, drivers and days
+ok 4 - admin: assignments, buses, drivers and days
+# Subtest: rider alerts
+ok 5 - rider alerts
+# Subtest: lines and timetable changes
+ok 6 - lines and timetable changes
+# Subtest: seat availability, next shuttle and announcements
+ok 7 - seat availability, next shuttle and announcements
+# Subtest: automatic daily trips, trip feedback and punctuality
+ok 8 - automatic daily trips, trip feedback and punctuality
+# tests 34
+# suites 8
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6228.434076

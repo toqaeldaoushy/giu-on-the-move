@@ -20,7 +20,7 @@ export const RUN_SELECT = `
          t.id as trip_id, t.code, t.label, t.direction, t.route_id,
          coalesce(sc.new_time, t.scheduled_time) as scheduled_time, t.scheduled_time as usual_time, sc.reason as change_reason,
          b.bus_number, b.plate, b.device_id, b.status as bus_status,
-         u.name as driver_name, u.phone as driver_phone, u.share_phone
+         u.name as driver_name, u.phone as driver_phone, u.share_phone, u.phone_consent
     from trip_runs r
     join trips t on t.id = r.trip_id
     ${CHANGE_JOIN}
@@ -67,9 +67,13 @@ export function loadLiveMany(ctx, runs) {
   return Promise.all(runs.map((run) => loadLive(ctx, run)));
 }
 
-/** The trip run as the apps see it. Riders only see a driver's phone number if the admin allows it. */
+/**
+ * The trip run as the apps see it. Riders only see a driver's phone number when the driver has agreed to share it
+ * (US12) and the administrator has approved it (US17); the administrator always sees it.
+ */
 export function runDto(row, role, live = null) {
-  const phone = role === 'admin' ? row.driver_phone : (row.share_phone ? row.driver_phone : null);
+  const visible = Boolean(row.share_phone && row.phone_consent);
+  const phone = role === 'admin' ? row.driver_phone : (visible ? row.driver_phone : null);
   return {
     id: row.id,
     date: row.run_date,
@@ -84,7 +88,8 @@ export function runDto(row, role, live = null) {
     routeId: row.route_id,
     bus: row.bus_id ? { id: row.bus_id, number: row.bus_number, plate: row.plate } : null,
     driver: row.driver_id
-      ? { id: row.driver_id, name: row.driver_name, phone, ...(role === 'admin' ? { sharesPhone: row.share_phone } : {}) }
+      ? { id: row.driver_id, name: row.driver_name, phone,
+          ...(role === 'admin' ? { sharesPhone: Boolean(row.share_phone), phoneConsent: Boolean(row.phone_consent), phoneVisible: visible } : {}) }
       : null,
     // Seat availability, as the driver last reported it during the trip
     occupancy: row.occupancy && row.status === 'in_progress' ? { level: row.occupancy, at: row.occupancy_at } : null,

@@ -23,6 +23,7 @@ async function call(method, path, { token, body } = {}) {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 const login = async (u) => (await call('POST', '/auth/login', { body: { username: u, password: 'demo1234' } })).body.token;
+const login2 = async (u, password) => (await call('POST', '/auth/login', { body: { username: u, password } })).body.token;
 function connect(token) {
   return new Promise((resolve, reject) => {
     const s = ioc(base, { auth: { token }, transports: ['websocket'] });
@@ -112,16 +113,35 @@ describe('timetable and privacy', () => {
     const cancelled = await call('GET', '/runs/25/live', { token: rider });
     assert.equal(cancelled.body.live.statusLabel, 'Cancelled');
   });
-  it('hides a driver\'s phone from riders unless the admin allows it, but never from the admin', async () => {
+  it('shows a driver\'s phone to riders only when the driver agrees and the admin approves, but always to the admin', async () => {
     const hidden = (await pool.query(
       `select r.id from trip_runs r join users u on u.id = r.driver_id where u.share_phone = false limit 1`)).rows[0].id;
     const shared = (await pool.query(
-      `select r.id from trip_runs r join users u on u.id = r.driver_id where u.share_phone = true limit 1`)).rows[0].id;
+      `select r.id, u.username from trip_runs r join users u on u.id = r.driver_id
+        where u.share_phone and u.phone_consent order by r.id limit 1`)).rows[0];
     const rider = await login('student01');
     const admin = await login('admin');
     assert.equal((await call('GET', `/runs/${hidden}/live`, { token: rider })).body.driver.phone, null);
-    assert.match((await call('GET', `/runs/${shared}/live`, { token: rider })).body.driver.phone, /^\+20-000-000-/);
+    assert.match((await call('GET', `/runs/${shared.id}/live`, { token: rider })).body.driver.phone, /^\+20-000-000-/);
     assert.match((await call('GET', `/runs/${hidden}/live`, { token: admin })).body.driver.phone, /^\+20-000-000-/);
+
+    // The driver withdraws consent: riders no longer see the number, although the admin's approval stays
+    const drv = await login(shared.username);
+    const off = await call('PATCH', '/driver/profile', { token: drv, body: { phoneConsent: false } });
+    assert.equal(off.status, 200);
+    assert.deepEqual([off.body.phoneConsent, off.body.phoneApproved], [false, true]);
+    assert.equal((await call('GET', `/runs/${shared.id}/live`, { token: rider })).body.driver.phone, null);
+    const forAdmin = (await call('GET', `/runs/${shared.id}/live`, { token: admin })).body.driver;
+    assert.deepEqual([forAdmin.sharesPhone, forAdmin.phoneConsent, forAdmin.phoneVisible], [true, false, false]);
+    assert.equal((await call('PATCH', '/driver/profile', { token: drv, body: { phoneConsent: 'yes' } })).status, 400);
+    assert.equal((await call('PATCH', '/driver/profile', { token: drv, body: { phoneConsent: true } })).body.phoneConsent, true);
+    assert.match((await call('GET', `/runs/${shared.id}/live`, { token: rider })).body.driver.phone, /^\+20-000-000-/);
+    assert.equal((await call('GET', '/driver/profile', { token: drv })).body.phoneConsent, true);
+
+    // Only the driver can read or change the driver's own setting
+    assert.equal((await call('GET', '/driver/profile')).status, 401);
+    assert.equal((await call('PATCH', '/driver/profile', { token: rider, body: { phoneConsent: true } })).status, 403);
+    assert.equal((await call('PATCH', '/driver/profile', { token: admin, body: { phoneConsent: true } })).status, 403);
   });
 });
 
@@ -347,10 +367,18 @@ describe('admin: assignments, buses, drivers and days', () => {
     assert.equal((await call('POST', '/auth/login', { body: { username: 'driver9', password: 'longenough1' } })).status, 200);
     assert.equal((await call('POST', '/admin/drivers', { token: admin, body: { name: 'Dup', username: 'driver9', password: 'longenough1' } })).status, 409);
     assert.equal((await call('POST', '/admin/drivers', { token: admin, body: { name: 'Short', username: 'x1', password: '123' } })).status, 400);
-    const shared = await call('PATCH', `/admin/drivers/${d.body.id}`, { token: admin, body: { sharesPhone: true } });
-    assert.equal(shared.body.sharesPhone, true);
+    assert.equal(d.body.phoneConsent, false);
+    // The admin's approval alone does not show the number: the new driver has not agreed yet
+    const shared = await call('PATCH', `/admin/drivers/${d.body.id}`, { token: admin, body: { sharesPhone: true, phone: '+20-000-000-0098' } });
+    assert.deepEqual([shared.body.sharesPhone, shared.body.phoneConsent, shared.body.phone], [true, false, '+20-000-000-0098']);
+    const agreed = await call('PATCH', '/driver/profile', { token: await login2('driver9', 'longenough1'), body: { phoneConsent: true } });
+    assert.deepEqual([agreed.body.phoneConsent, agreed.body.phoneApproved], [true, true]);
+    assert.equal((await call('GET', '/admin/drivers', { token: admin })).body.drivers.find((x) => x.id === d.body.id).phoneConsent, true);
     const bus = await call('POST', '/admin/buses', { token: admin, body: { busNumber: '99', plate: 'TEST-099', capacity: 40, deviceId: 'phone_bus_99' } });
     assert.equal(bus.status, 201);
+    const edited = await call('PATCH', `/admin/buses/${bus.body.id}`, { token: admin, body: { capacity: 45, plate: 'TEST-199' } });
+    assert.deepEqual([edited.body.capacity, edited.body.plate], [45, 'TEST-199']);
+    assert.ok((await call('GET', '/admin/buses', { token: admin })).body.buses.some((x) => x.plate === 'TEST-199'));
   });
 });
 

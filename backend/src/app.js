@@ -207,6 +207,21 @@ export function createApp(ctx) {
   api.post('/driver/runs/:id/problems', driver, async (req, res) =>
     res.status(201).json(await reportProblem(ctx, req.user, toInt(req.params.id, 'id'), req.body ?? {})));
 
+  // The driver's own choice whether riders may see the phone number (US12). Riders see it only when the
+  // administrator has also approved it (US17), so the answer says both.
+  const PROFILE = 'select name, phone, phone_consent as "phoneConsent", share_phone as "phoneApproved" from users where id = $1';
+  api.get('/driver/profile', driver, async (req, res) => {
+    const { rows } = await ctx.pool.query(PROFILE, [req.user.id]);
+    res.json(rows[0]);
+  });
+  api.patch('/driver/profile', driver, async (req, res) => {
+    const consent = req.body?.phoneConsent;
+    if (typeof consent !== 'boolean') throw new HttpError(400, 'phoneConsent must be true or false');
+    await ctx.pool.query('update users set phone_consent = $1 where id = $2', [consent, req.user.id]);
+    const { rows } = await ctx.pool.query(PROFILE, [req.user.id]);
+    res.json(rows[0]);
+  });
+
   // ---- Admin ---------------------------------------------------------------------------------------------
   const admin = express.Router();
   admin.use(requireRole('admin'));
@@ -258,7 +273,7 @@ export function createApp(ctx) {
 
   admin.get('/drivers', async (req, res) => {
     const { rows } = await ctx.pool.query(
-      `select id, name, username, phone, share_phone as "sharesPhone" from users where role = 'driver' order by name`);
+      `select id, name, username, phone, share_phone as "sharesPhone", phone_consent as "phoneConsent" from users where role = 'driver' order by name`);
     res.json({ drivers: rows });
   });
   admin.post('/drivers', async (req, res) => {
@@ -272,7 +287,7 @@ export function createApp(ctx) {
       await client.query('begin');
       const { rows } = await client.query(
         `insert into users (name, role, username, phone, share_phone) values ($1, 'driver', $2, $3, $4)
-         returning id, name, username, phone, share_phone as "sharesPhone"`,
+         returning id, name, username, phone, share_phone as "sharesPhone", phone_consent as "phoneConsent"`,
         [String(b.name).trim(), String(b.username).trim(), b.phone ? String(b.phone) : null, Boolean(b.sharesPhone)]);
       await client.query('insert into credentials (user_id, password_hash) values ($1, $2)', [rows[0].id, hash]);
       await client.query('commit');
@@ -294,7 +309,7 @@ export function createApp(ctx) {
     if (!sets.length) throw new HttpError(400, 'Nothing to change');
     const { rows } = await ctx.pool.query(
       `update users set ${sets.join(', ')} where id = $${vals.push(id)} and role = 'driver'
-       returning id, name, username, phone, share_phone as "sharesPhone"`, vals);
+       returning id, name, username, phone, share_phone as "sharesPhone", phone_consent as "phoneConsent"`, vals);
     if (!rows[0]) throw new HttpError(404, 'Driver not found');
     res.json(rows[0]);
   });

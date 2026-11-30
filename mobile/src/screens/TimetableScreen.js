@@ -157,8 +157,8 @@ export default function TimetableScreen({ session, stops, lines = [], lineId, on
               })}
             </ScrollView>
             {lines.length === 1 && (
-              <T v="caption" color={t.muted} style={{ marginTop: -space.s, marginBottom: space.m }}>
-                Other lines appear here when they are added.
+              <T v="caption" color={t.muted} style={{ marginTop: space.s }}>
+                
               </T>
             )}
           </>

@@ -8,6 +8,7 @@ import ProfileMenu from '../components/ProfileMenu';
 import AdminTimetable from '../components/AdminTimetable';
 import AdminAnnouncements from '../components/AdminAnnouncements';
 import AdminPunctuality from '../components/AdminPunctuality';
+import AdminFleet from '../components/AdminFleet';
 
 const PROBLEM_TEXT = { traffic_delay: 'Traffic delay', breakdown: 'Breakdown', bus_full: 'Bus is full', other: 'Other problem' };
 const timeOf = (stamp) => (stamp ? String(stamp).slice(11, 16) : '');
@@ -112,6 +113,9 @@ export default function AdminHomeScreen({ session, onOpenTrip, onLogout }) {
         <Pressable onPress={() => setTab('notices')} style={[styles.tab, tab === 'notices' && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === 'notices' }}>
           <Text style={[styles.tabText, tab === 'notices' && styles.tabTextOn]}>Notices</Text>
         </Pressable>
+        <Pressable onPress={() => setTab('fleet')} style={[styles.tab, tab === 'fleet' && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === 'fleet' }}>
+          <Text style={[styles.tabText, tab === 'fleet' && styles.tabTextOn]}>Fleet</Text>
+        </Pressable>
       </View>
 
       <ErrorText message={error} />
@@ -153,6 +157,7 @@ export default function AdminHomeScreen({ session, onOpenTrip, onLogout }) {
 
       {tab === 'timetable' && <AdminTimetable token={token} />}
       {tab === 'notices' && <AdminAnnouncements token={token} />}
+      {tab === 'fleet' && <AdminFleet token={token} />}
 
       {tab === 'reports' && (
         <View style={{ marginBottom: space.m }}>
@@ -207,9 +212,9 @@ const makeStyles = (t) => ({
   sub: { fontFamily: font.medium, fontSize: 14, color: t.muted, marginTop: 2 },
   logout: { color: t.primary, fontFamily: font.semibold },
   tabs: { flexDirection: 'row', backgroundColor: t.surface2, borderRadius: radius.input, padding: 4, marginBottom: space.m },
-  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 9, borderRadius: 9 },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 2, borderRadius: 9 },
   tabOn: { backgroundColor: t.surface },
-  tabText: { fontFamily: font.semibold, fontSize: 13, color: t.muted },
+  tabText: { fontFamily: font.semibold, fontSize: 12, color: t.muted },
   tabTextOn: { color: t.text },
   badge: { backgroundColor: t.red, borderRadius: 999, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginLeft: 6 },
   badgeText: { color: '#FFFFFF', fontSize: 12, fontFamily: font.bold },

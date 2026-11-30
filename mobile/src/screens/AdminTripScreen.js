@@ -8,6 +8,10 @@ import { Button, Card, ErrorText, Header, StatusBadge } from '../components/ui';
 const timeOf = (stamp) => (stamp ? String(stamp).slice(11, 16) : '—');
 const STATUS_TEXT = { scheduled: 'Not started', in_progress: 'On the road', completed: 'Finished', cancelled: 'Cancelled' };
 
+/** Why riders can or cannot see the driver's number: the driver must agree and the office must approve */
+const phoneNote = (d) => (d.phoneVisible ? 'riders can see it'
+  : !d.phoneConsent ? 'hidden: driver has not agreed' : 'hidden: not approved');
+
 /** One trip for the transportation office: its state, and (before it starts) re-assign or cancel it. */
 export default function AdminTripScreen({ session, run: initialRun, onBack }) {
   const { t } = useTheme();
@@ -115,7 +119,7 @@ export default function AdminTripScreen({ session, run: initialRun, onBack }) {
       <Card>
         <Line label="Bus" value={run.bus ? `Bus ${run.bus.number} · ${run.bus.plate}` : 'Not assigned'} />
         <Line label="Driver" value={run.driver ? run.driver.name : 'Not assigned'} />
-        {run.driver && <Line label="Phone" value={`${run.driver.phone ?? '—'}${run.driver.sharesPhone ? ' (riders can see it)' : ' (hidden from riders)'}`} />}
+        {run.driver && <Line label="Phone" value={`${run.driver.phone ?? '—'} (${phoneNote(run.driver)})`} />}
         {run.status === 'in_progress' && (
           <>
             <Line label="Arrives in" value={live.etaMinutes != null ? `${live.etaMinutes} min` : '—'} />

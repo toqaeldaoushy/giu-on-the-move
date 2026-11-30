@@ -21,6 +21,13 @@ const AR = {
   Close: 'إغلاق',
   Back: 'رجوع',
   'Profile and settings': 'الحساب والإعدادات',
+  'My phone number for riders': 'رقم هاتفي للركاب',
+  Show: 'إظهار',
+  Hide: 'إخفاء',
+  'Riders on your trips can see and call your number.': 'يمكن لركاب رحلاتك رؤية رقمك والاتصال بك.',
+  'Riders will see your number once the transportation office approves it.': 'سيرى الركاب رقمك بعد موافقة مكتب النقل.',
+  'Riders cannot see your number.': 'لا يمكن للركاب رؤية رقمك.',
+  'The transportation office has no phone number for you yet.': 'لا يوجد لدى مكتب النقل رقم هاتف لك بعد.',
 
   // Directions, status labels and trip names
   'To campus': 'إلى الجامعة',
