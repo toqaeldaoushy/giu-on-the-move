@@ -22,7 +22,9 @@ con = psycopg2.connect(uri)
 con.autocommit = True
 cur = con.cursor()
 for name in ["01_schema.sql", "02_seed_data.sql", "03_gps_pings_part1.sql", "03_gps_pings_part2.sql",
-             "03_gps_pings_part3.sql", "04_finish_and_verify.sql"]:
+             "03_gps_pings_part3.sql", "04_finish_and_verify.sql", "05_credentials.sql", "06_switch_route.sql",
+             "07_timetable_changes.sql", "08_seats_and_announcements.sql", "09_trip_feedback.sql",
+             "10_phone_consent.sql"]:
     cur.execute((sql_dir / name).read_text(encoding="utf-8"))
 con.close()
 
